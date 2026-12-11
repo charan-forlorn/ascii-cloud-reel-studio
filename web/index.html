@@ -3,184 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASCII Cloud Reel Studio — Interactive 60fps</title>
+  <title>ASCII Cloud Reel Studio — 60fps MP4</title>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <style>
-    :root {
-      --bg: #07090f;
-      --panel: #111520;
-      --border: #232a3b;
-      --text: #e2e8f0;
-      --muted: #8b9bb4;
-      --accent: #61afef;
-    }
+    :root { --bg:#07090f; --panel:#111520; --border:#232a3b; --text:#e2e8f0; --muted:#8b9bb4; --accent:#61afef; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 28px;
-      padding: 24px;
-    }
-    .controls {
-      width: 340px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    h1 { font-size: 1.05rem; margin: 0 0 4px; color: #fff; }
-    p.sub { font-size: 0.82rem; color: var(--muted); margin: 0 0 8px; }
-    label { font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
-    input, select {
-      background: #0a0d14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: #fff;
-      padding: 8px 10px;
-      font-size: 0.88rem;
-    }
-    .btn-row { display: flex; gap: 8px; margin-top: 6px; }
-    button {
-      flex: 1;
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }
-    .btn-primary { background: var(--accent); color: #08101a; }
-    .btn-secondary { background: #1e2638; color: #e2e8f0; }
-    .stage {
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
-    }
-    canvas { display: block; width: 360px; height: 640px; background: #05070d; }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:ui-sans-serif,system-ui,sans-serif; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:28px; padding:24px; }
+    .controls { width:340px; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+    h1 { font-size:1.05rem; margin:0 0 4px; color:#fff; }
+    p.sub { font-size:0.82rem; color:var(--muted); margin:0 0 6px; }
+    label { font-size:0.78rem; color:var(--muted); display:flex; flex-direction:column; gap:5px; }
+    input, select { background:#0a0d14; border:1px solid var(--border); border-radius:8px; color:#fff; padding:8px 10px; font-size:0.88rem; }
+    .btn-row { display:flex; gap:8px; margin-top:4px; }
+    button { flex:1; border:0; border-radius:8px; padding:10px 12px; font-weight:600; cursor:pointer; font-size:0.85rem; }
+    .btn-primary { background:var(--accent); color:#08101a; }
+    .btn-export { background:#50eb8c; color:#061a10; }
+    .btn-secondary { background:#1e2638; color:#e2e8f0; }
+    #statusMsg { font-size:0.78rem; color:#82e1a5; min-height:1.1em; }
+    .stage { border-radius:16px; overflow:hidden; border:1px solid var(--border); box-shadow:0 20px 60px rgba(0,0,0,0.65); }
+    canvas { display:block; width:360px; height:640px; background:#05070d; }
   </style>
 </head>
 <body>
   <div class="controls">
     <h1>ASCII Cloud Reel Studio</h1>
-    <p class="sub">GitHub Pages Interactive Version (60 fps)</p>
-
+    <p class="sub">100% Free Cloud • Frame-Perfect 60fps MP4</p>
     <label>Theme Mode
       <select id="themeMode">
         <option value="ai_flow">AI Agent Cloud Flow</option>
         <option value="midnight_cat">Cozy Midnight Cat</option>
       </select>
     </label>
-    <label>Handle
-      <input id="handleInput" value="@your.ascii" />
-    </label>
-    <label>Title Line 1
-      <input id="titleTopInput" value="Zero-Disk" />
-    </label>
-    <label>Title Line 2
-      <input id="titleBottomInput" value="Cloud Reel" />
-    </label>
-    <label>Speech / Badge
-      <input id="speechInput" value="100% Free!" />
-    </label>
-
+    <label>Handle <input id="handleInput" value="@charan.ascii" /></label>
+    <label>Title Line 1 <input id="titleTopInput" value="Zero-Disk" /></label>
+    <label>Title Line 2 <input id="titleBottomInput" value="Cloud Reel" /></label>
+    <label>Speech / Badge <input id="speechInput" value="100% Free!" /></label>
     <div class="btn-row">
       <button class="btn-primary" id="restartBtn">Restart</button>
       <button class="btn-secondary" id="toggleBtn">Pause</button>
     </div>
-    <button class="btn-secondary" id="recordBtn">Record 8s WebM</button>
+    <button class="btn-export" id="exportMp4Btn">Export 8s MP4 (60fps)</button>
+    <div id="statusMsg"></div>
   </div>
-
-  <div class="stage">
-    <canvas id="reelCanvas" width="540" height="960"></canvas>
-  </div>
-
+  <div class="stage"><canvas id="reelCanvas" width="720" height="1280"></canvas></div>
   <script>
     const canvas = document.getElementById("reelCanvas");
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
     const TOP_H = Math.floor(H * 0.58), BOT_H = H - TOP_H;
-
-    const CAT_IDLE = [
-      "      /\\_____/\\      ",
-      "     /  o   o  \\     ",
-      "    ( ==  ^  == )    ",
-      "     )  \\___/  (     ",
-      "    (  /#####\\  )    ",
-      "   (  /|  *  |\\  )   ",
-      "  (  / |     | \\  )  ",
-      " (__/  |_____|  \\__) "
-    ];
-    const CAT_BLINK = [
-      "      /\\_____/\\      ",
-      "     /  ^   ^  \\     ",
-      "    ( ==  ^  == )    ",
-      "     )  \\___/  (     ",
-      "    (  /#####\\  )    ",
-      "   (  /|  *  |\\  )   ",
-      "  (  / |     | \\  )  ",
-      " (__/  |_____|  \\__) "
-    ];
+    const CAT_IDLE = ["      /\\_____/\\      ","     /  o   o  \\     ","    ( ==  ^  == )    ","     )  \\___/  (     ","    (  /#####\\  )    ","   (  /|  *  |\\  )   ","  (  / |     | \\  )  "," (__/  |_____|  \\__) "];
+    const CAT_BLINK = ["      /\\_____/\\      ","     /  ^   ^  \\     ","    ( ==  ^  == )    ","     )  \\___/  (     ","    (  /#####\\  )    ","   (  /|  *  |\\  )   ","  (  / |     | \\  )  "," (__/  |_____|  \\__) "];
     const CODE_LINES = [
-      ["# Triggered from Google Sheets -> GitHub Actions", "#98c379"],
+      ["# 100% Free Cloud ASCII Reel Studio", "#98c379"],
       ["import numpy as np", "#c678dd"],
       ["from engine import timeline, renderer, exporter", "#c678dd"],
       ["", "#abb2bf"],
-      ["def dispatch_cloud_render(scene_json):", "#61afef"],
+      ["def render_cloud_reel(scene_json):", "#61afef"],
       ["    cfg = ReelConfig(**scene_json)", "#abb2bf"],
       ["    for frame_idx in range(cfg.total_frames):", "#c678dd"],
       ["        t = frame_idx / cfg.fps", "#abb2bf"],
       ["        top = renderer.draw_ascii(t, cfg)", "#abb2bf"],
       ["        bot = code_pane.draw_synced(t, cfg)", "#abb2bf"],
-      ["        pipe.write(compose(top, bot))", "#abb2bf"],
-      ["    return push_zero_disk_to_cloud()", "#c678dd"]
+      ["        muxer.encode(compose(top, bot))", "#abb2bf"],
+      ["    return export_mp4_60fps()", "#c678dd"]
     ];
-
-    let running = true, startTs = performance.now(), pausedAt = 0;
+    let running = true, exporting = false, startTs = performance.now(), pausedAt = 0;
     const clamp = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-
-    function drawFrame(now) {
-      if (running) {
-        const elapsed = ((now - startTs) / 1000) % 8.0;
-        const frameIdx = Math.floor(elapsed * 60);
-        render(elapsed, frameIdx);
-      }
-      requestAnimationFrame(drawFrame);
-    }
 
     function render(t, frameIdx) {
       const mode = document.getElementById("themeMode").value;
-      const handle = document.getElementById("handleInput").value || "@your.ascii";
+      const handle = document.getElementById("handleInput").value || "@charan.ascii";
       const title1 = document.getElementById("titleTopInput").value || "Zero-Disk";
       const title2 = document.getElementById("titleBottomInput").value || "Cloud Reel";
       const speech = document.getElementById("speechInput").value || "Done!";
 
       ctx.fillStyle = "#05070d";
       ctx.fillRect(0, 0, W, TOP_H);
-
       let glyphs = 0;
-      const cw = 9, ch = 15;
+      const cw = 12, ch = 20;
       const cols = Math.floor(W / cw), rows = Math.floor(TOP_H / ch);
-      ctx.font = "bold 12px monospace";
+      ctx.font = "bold 16px monospace";
 
       function put(col, row, str, color, glow = false) {
         if (row < 0 || row >= rows) return;
         ctx.save();
         ctx.fillStyle = color;
-        if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+        if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 12; }
         for (let i = 0; i < str.length; i++) {
-          const chChar = str[i];
-          if (chChar !== " " && col + i >= 0 && col + i < cols) {
-            ctx.fillText(chChar, (col + i) * cw, (row + 1) * ch);
+          const c = str[i];
+          if (c !== " " && col + i >= 0 && col + i < cols) {
+            ctx.fillText(c, (col + i) * cw, (row + 1) * ch);
             glyphs++;
           }
         }
@@ -189,12 +101,7 @@
 
       if (mode === "ai_flow") {
         const pNodes = clamp(t, 0.4, 2.6);
-        const nodes = [
-          ["SHEETS", 6, 12, "#50eb8c"],
-          ["GITHUB", 23, 12, "#5fb9ff"],
-          ["CLOUD ", 40, 12, "#ff82d7"]
-        ];
-        nodes.forEach(([lbl, nx, ny, c], i) => {
+        [["SHEETS", 6, 12, "#50eb8c"], ["GITHUB", 23, 12, "#5fb9ff"], ["CLOUD ", 40, 12, "#ff82d7"]].forEach(([lbl, nx, ny, c], i) => {
           if (pNodes > i * 0.25) {
             put(nx, ny, "+--------+", c, true);
             put(nx, ny + 1, `| ${lbl} |`, c, true);
@@ -204,12 +111,11 @@
         if (t > 2.2) {
           [[16, 22], [33, 39]].forEach(([a, b]) => {
             for (let x = a; x < b; x++) put(x, 13, "-", "#485c82");
-            const pos = a + Math.floor((t * 6) % (b - a));
-            put(pos, 13, ">", "#ffe164", true);
+            put(a + Math.floor((t * 6) % (b - a)), 13, ">", "#ffe164", true);
           });
         }
         if (t > 3.5) {
-          put(16, 22, "[ 60fps MP4 -> DRIVE / TG ]", "#6ef5af", true);
+          put(16, 22, "[ 60fps MP4 -> READY ]", "#6ef5af", true);
           put(22, 24, speech, "#ffeb96", true);
         }
         const pT = clamp(t, 4.0, 5.6);
@@ -218,8 +124,7 @@
           put(6, 7, title2.slice(0, Math.ceil(title2.length * pT)), "#82e1ff", true);
         }
       } else {
-        const pWin = clamp(t, 0.0, 1.4);
-        const wl = 5, wr = cols - 6, wt = 3, wb = rows - 6;
+        const pWin = clamp(t, 0.0, 1.4), wl = 5, wr = cols - 6, wt = 3, wb = rows - 6;
         if (pWin > 0.05) {
           put(wl, wt, "=".repeat(wr - wl + 1), "#415278");
           put(wl, wb, "=".repeat(wr - wl + 1), "#415278");
@@ -238,51 +143,45 @@
           sprite.forEach((line, idx) => put(12, wb - sprite.length + idx, line, idx === 4 ? "#ff4b5f" : "#c4cfe0", idx === 4));
         }
         if (t > 5.0) put(33, wb - 7, speech, "#ffeb96", true);
-        if (t > 4.4) {
-          put(9, 8, title1, "#fff5d2", true);
-          put(9, 10, title2, "#82e1ff", true);
-        }
+        if (t > 4.4) { put(9, 8, title1, "#fff5d2", true); put(9, 10, title2, "#82e1ff", true); }
       }
 
-      // HUD
-      ctx.fillStyle = "#afb9d2";
-      ctx.font = "12px monospace";
-      ctx.fillText(handle, 20, TOP_H - 36);
+      ctx.fillStyle = "#afb9d2"; ctx.font = "16px monospace";
+      ctx.fillText(handle, 26, TOP_H - 48);
       ctx.fillStyle = "#7382a0";
-      ctx.fillText(`frame ${String(frameIdx).padStart(3, "0")}   glyphs+strokes ${glyphs}   t ${t.toFixed(2)}s`, 20, TOP_H - 18);
+      ctx.fillText(`frame ${String(frameIdx).padStart(3, "0")}   glyphs+strokes ${glyphs}   t ${t.toFixed(2)}s`, 26, TOP_H - 24);
 
-      // Code Pane
-      ctx.fillStyle = "#0d1017";
-      ctx.fillRect(0, TOP_H, W, BOT_H);
-      ctx.fillStyle = "#141822";
-      ctx.fillRect(0, TOP_H, W, 38);
+      ctx.fillStyle = "#0d1017"; ctx.fillRect(0, TOP_H, W, BOT_H);
+      ctx.fillStyle = "#141822"; ctx.fillRect(0, TOP_H, W, 50);
       ["#ff5f56", "#ffbd2e", "#27c93f"].forEach((c, i) => {
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.arc(22 + i * 16, TOP_H + 19, 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(28 + i * 22, TOP_H + 25, 7, 0, Math.PI * 2); ctx.fill();
       });
-      ctx.fillStyle = "#d2daeb";
-      ctx.font = "bold 12px monospace";
-      ctx.fillText(mode === "ai_flow" ? "cloud_pipeline.py" : "midnight_cat.py", 78, TOP_H + 23);
+      ctx.fillStyle = "#d2daeb"; ctx.font = "bold 16px monospace";
+      ctx.fillText(mode === "ai_flow" ? "cloud_pipeline.py" : "midnight_cat.py", 104, TOP_H + 30);
       ctx.fillStyle = "#82e1a5";
-      ctx.fillText("• running • 60 fps", W - 150, TOP_H + 23);
+      ctx.fillText("• running • 60 fps", W - 200, TOP_H + 30);
 
       const activeIdx = Math.min(CODE_LINES.length - 1, Math.floor((t / 8.0) * CODE_LINES.length));
-      ctx.font = "12px monospace";
+      ctx.font = "16px monospace";
       CODE_LINES.forEach(([txt, col], idx) => {
-        const y = TOP_H + 64 + idx * 24;
+        const y = TOP_H + 86 + idx * 32;
         if (idx === activeIdx) {
-          ctx.fillStyle = "#1e2636";
-          ctx.fillRect(0, y - 16, W, 22);
-          ctx.fillStyle = "#61afef";
-          ctx.fillRect(0, y - 16, 4, 22);
+          ctx.fillStyle = "#1e2636"; ctx.fillRect(0, y - 22, W, 30);
+          ctx.fillStyle = "#61afef"; ctx.fillRect(0, y - 22, 5, 30);
         }
         ctx.fillStyle = idx === activeIdx ? "#8796b4" : "#444c5f";
-        ctx.fillText(String(idx + 1).padStart(2, " "), 14, y);
+        ctx.fillText(String(idx + 1).padStart(2, " "), 18, y);
         ctx.fillStyle = col;
-        ctx.fillText(txt, 46, y);
+        ctx.fillText(txt, 60, y);
       });
+    }
+
+    function drawFrame(now) {
+      if (running && !exporting) {
+        const elapsed = ((now - startTs) / 1000) % 8.0;
+        render(elapsed, Math.floor(elapsed * 60));
+      }
+      requestAnimationFrame(drawFrame);
     }
 
     document.getElementById("restartBtn").onclick = () => { startTs = performance.now(); running = true; };
@@ -292,21 +191,58 @@
       if (running) startTs = performance.now() - pausedAt;
       else pausedAt = performance.now() - startTs;
     };
-    document.getElementById("recordBtn").onclick = () => {
-      const stream = canvas.captureStream(60);
-      const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
-      const chunks = [];
-      rec.ondataavailable = (ev) => chunks.push(ev.data);
-      rec.onstop = () => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
-        a.download = "ascii_cloud_reel.webm";
-        a.click();
-      };
-      startTs = performance.now();
-      running = true;
-      rec.start();
-      setTimeout(() => rec.stop(), 8000);
+
+    document.getElementById("exportMp4Btn").onclick = async () => {
+      const status = document.getElementById("statusMsg");
+      if (typeof VideoEncoder === "undefined" || typeof Mp4Muxer === "undefined") {
+        status.textContent = "WebCodecs unavailable; recording 8s WebM...";
+        const stream = canvas.captureStream(60);
+        const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+        const chunks = [];
+        rec.ondataavailable = (ev) => chunks.push(ev.data);
+        rec.onstop = () => {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+          a.download = "ascii_cloud_reel.webm";
+          a.click();
+          status.textContent = "Downloaded WebM!";
+        };
+        startTs = performance.now(); running = true; rec.start();
+        setTimeout(() => rec.stop(), 8000);
+        return;
+      }
+
+      exporting = true;
+      const fps = 60, totalFrames = 480;
+      const muxer = new Mp4Muxer.Muxer({
+        target: new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: "avc", width: W, height: H },
+        fastStart: "in-memory"
+      });
+      const encoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: (e) => { status.textContent = "Encode error: " + e.message; }
+      });
+      encoder.configure({ codec: "avc1.4d002a", width: W, height: H, bitrate: 3_500_000, framerate: fps });
+
+      for (let f = 0; f < totalFrames; f++) {
+        render(f / fps, f);
+        const vf = new VideoFrame(canvas, { timestamp: Math.round((f * 1_000_000) / fps) });
+        encoder.encode(vf, { keyFrame: f % 60 === 0 });
+        vf.close();
+        if (f % 30 === 0) {
+          status.textContent = `Encoding MP4: ${Math.round((f / totalFrames) * 100)}%`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      await encoder.flush();
+      muxer.finalize();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: "video/mp4" }));
+      a.download = "ascii_cloud_reel_60fps.mp4";
+      a.click();
+      status.textContent = "Exported 60fps MP4!";
+      exporting = false;
     };
 
     requestAnimationFrame(drawFrame);
