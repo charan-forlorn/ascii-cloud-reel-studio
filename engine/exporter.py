@@ -51,7 +51,7 @@ def load_fonts(width: int) -> Dict[str, ImageFont.FreeTypeFont | ImageFont.Image
         return ImageFont.load_default()
 
     return {
-        "ascii": _load(max(11, int(width * 0.019)), bold=True),
+        "ascii": _load(max(9, int(width * 0.014)), bold=True),
         "hud": _load(max(11, int(width * 0.018)), bold=False),
         "code": _load(max(11, int(width * 0.017)), bold=False),
         "ui": _load(max(11, int(width * 0.018)), bold=True),
@@ -85,7 +85,7 @@ def export_video(cfg: ReelConfig, out_path: Path) -> int:
         "-pix_fmt", "rgb24", "-r", str(cfg.fps),
         "-i", "-",
         "-c:v", "libx264", "-pix_fmt", "yuv420p",
-        "-preset", "fast", "-crf", "20",
+        "-preset", "fast", "-crf", "19",
         str(out_path),
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
