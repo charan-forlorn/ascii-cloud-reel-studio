@@ -50,28 +50,31 @@ jobs:
           fi
 
       - name: Send MP4 to Telegram (if secrets configured)
-        if: env.TG_BOT_TOKEN != '' && env.TG_CHAT_ID != ''
         env:
           TG_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           OUTPUT_NAME: ${{ inputs.output_name }}
         run: |
-          curl -sS -F "chat_id=${TG_CHAT_ID}" \
-            -F "video=@dist/${OUTPUT_NAME}" \
-            -F "caption=Rendered on GitHub Actions: ${OUTPUT_NAME}" \
-            "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendVideo"
+          if [ -n "$TG_BOT_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
+            curl -sS -F "chat_id=${TG_CHAT_ID}"               -F "video=@dist/${OUTPUT_NAME}"               -F "caption=Rendered on GitHub Actions: ${OUTPUT_NAME}"               "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendVideo"
+          else
+            echo "Telegram secrets not configured; skipping."
+          fi
 
       - name: Upload to Google Drive via rclone (if RCLONE_CONF_B64 configured)
-        if: env.RCLONE_CONF_B64 != ''
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GDRIVE_FOLDER: ${{ secrets.GDRIVE_FOLDER || 'gdrive:ASCII-Reels' }}
           OUTPUT_NAME: ${{ inputs.output_name }}
         run: |
-          curl -sS https://rclone.org/install.sh | sudo bash
-          mkdir -p ~/.config/rclone
-          echo "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
-          rclone copy "dist/${OUTPUT_NAME}" "${GDRIVE_FOLDER}"
+          if [ -n "$RCLONE_CONF_B64" ]; then
+            curl -sS https://rclone.org/install.sh | sudo bash
+            mkdir -p ~/.config/rclone
+            echo "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+            rclone copy "dist/${OUTPUT_NAME}" "${GDRIVE_FOLDER}"
+          else
+            echo "rclone secret not configured; skipping."
+          fi
 
       - name: Upload GitHub Action Artifact (fallback download)
         uses: actions/upload-artifact@v4
