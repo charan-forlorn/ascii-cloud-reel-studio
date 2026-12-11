@@ -1,0 +1,27 @@
+{
+  "handle": "@your.ascii",
+  "filename": "midnight_cat.py",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "duration_sec": 8.0,
+  "theme_mode": "midnight_cat",
+  "title_top": "Cozy",
+  "title_bottom": "Coding",
+  "speech_text": "mew!",
+  "code_lines": [
+    ["import numpy as np", "kw"],
+    ["from PIL import Image, ImageFilter", "kw"],
+    ["", "plain"],
+    ["def fur_lighting(cell_xy, light_sources):", "fn"],
+    ["    base = np.array([185, 195, 215])", "plain"],
+    ["    for lx, ly, col in light_sources:", "kw"],
+    ["        dist = np.hypot(cell_xy[0] - lx, cell_xy[1] - ly)", "plain"],
+    ["        base = lerp(base, col, max(0, 1 - dist / 22))", "plain"],
+    ["    return tuple(base.astype(int))", "kw"],
+    ["", "plain"],
+    ["def animate_cat(t):", "fn"],
+    ["    sprite = CAT_BLINK if t >= 5.2 else CAT_IDLE", "plain"],
+    ["    if t >= 5.1: emit_speech('mew!')", "str"]
+  ]
+}

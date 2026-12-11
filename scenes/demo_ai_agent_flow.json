@@ -1,0 +1,24 @@
+{
+  "handle": "@your.ascii",
+  "filename": "cloud_pipeline.py",
+  "width": 720,
+  "height": 1280,
+  "fps": 60,
+  "duration_sec": 7.0,
+  "theme_mode": "ai_flow",
+  "title_top": "Zero-Disk",
+  "title_bottom": "Cloud Pipeline",
+  "speech_text": "100% Free Cloud!",
+  "code_lines": [
+    ["# Triggered from Google Sheets -> GitHub Actions", "str"],
+    ["import json, subprocess", "kw"],
+    ["", "plain"],
+    ["def trigger_cloud_render(row_payload):", "fn"],
+    ["    cfg = ReelConfig(**row_payload)", "plain"],
+    ["    for f in range(cfg.total_frames):", "kw"],
+    ["        top = render_ascii_nodes(f / cfg.fps)", "plain"],
+    ["        bot = render_synced_code(f / cfg.fps)", "plain"],
+    ["        ffmpeg_pipe.write(compose(top, bot))", "plain"],
+    ["    return push_to_telegram_and_drive()", "kw"]
+  ]
+}

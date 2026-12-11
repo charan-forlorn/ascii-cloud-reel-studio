@@ -1,0 +1,81 @@
+name: Render ASCII Reel (Zero-Disk Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene_file:
+        description: "Path to scene JSON in repo (used if scene_json is empty)"
+        required: false
+        default: "scenes/demo_ai_agent_flow.json"
+      scene_json:
+        description: "Optional raw JSON payload from Google Sheets / n8n / Webhook"
+        required: false
+        default: ""
+      output_name:
+        description: "Output MP4 filename"
+        required: false
+        default: "ascii_reel.mp4"
+
+jobs:
+  render-and-deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Render 60fps 9:16 MP4 on Cloud Runner
+        env:
+          SCENE_JSON: ${{ inputs.scene_json }}
+          SCENE_FILE: ${{ inputs.scene_file }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          mkdir -p dist
+          if [ -n "$SCENE_JSON" ]; then
+            python render_from_json.py --json "$SCENE_JSON" --out "dist/$OUTPUT_NAME" --preview "dist/preview.png"
+          else
+            python render_from_json.py --scene "$SCENE_FILE" --out "dist/$OUTPUT_NAME" --preview "dist/preview.png"
+          fi
+
+      - name: Send MP4 to Telegram (if secrets configured)
+        if: env.TG_BOT_TOKEN != '' && env.TG_CHAT_ID != ''
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          curl -sS -F "chat_id=${TG_CHAT_ID}" \
+            -F "video=@dist/${OUTPUT_NAME}" \
+            -F "caption=Rendered on GitHub Actions: ${OUTPUT_NAME}" \
+            "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendVideo"
+
+      - name: Upload to Google Drive via rclone (if RCLONE_CONF_B64 configured)
+        if: env.RCLONE_CONF_B64 != ''
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GDRIVE_FOLDER: ${{ secrets.GDRIVE_FOLDER || 'gdrive:ASCII-Reels' }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          curl -sS https://rclone.org/install.sh | sudo bash
+          mkdir -p ~/.config/rclone
+          echo "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          rclone copy "dist/${OUTPUT_NAME}" "${GDRIVE_FOLDER}"
+
+      - name: Upload GitHub Action Artifact (fallback download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-ascii-reel
+          path: dist/
+          retention-days: 7
